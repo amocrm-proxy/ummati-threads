@@ -285,13 +285,18 @@ elif kk.ON:                                       # Threads (с 01/11/2026): Н�
                if "ayah" in it or (it.get("hadith") in HM and sahih(HM[it["hadith"]]))]
         k = int(used.get("thr_s", 0))
         it = SP_[k % len(SP_)]
-        if "ayah" in it:
-            d = C.get_json(f"https://api.alquran.cloud/v1/ayah/{it['ayah']}/ru.kuliev")
-            if not d or d.get("data", {}).get("edition", {}).get("identifier") != "ru.kuliev":
-                sys.exit("Threads: перевод Кулиева не получен — час пропускаю")
-            d = d["data"]
-            chain = thread_parts(f"«{d['text'].replace(' - ', ' — ').strip()}»",
-                                 f"Коран, сура «{C.NAMES[d['surah']['number'] - 1]}», аят {d['numberInSurah']}. Перевод смыслов Э. Кулиева.",
+        if "ayah" in it:                          # "2:155" или диапазон "2:155-157" — аяты подряд, каждый дословно
+            s0, a0 = str(it["ayah"]).split(":")
+            lo, hi = (a0.split("-") + [a0])[:2]
+            texts = []
+            for x in range(int(lo), int(hi) + 1):
+                d = C.get_json(f"https://api.alquran.cloud/v1/ayah/{s0}:{x}/ru.kuliev")
+                if not d or d.get("data", {}).get("edition", {}).get("identifier") != "ru.kuliev":
+                    sys.exit("Threads: перевод Кулиева не получен — час пропускаю")
+                texts.append(d["data"]["text"].replace(" - ", " — ").strip())
+            ref = f"аяты {lo}–{hi}" if hi != lo else f"аят {lo}"
+            chain = thread_parts(f"«{' '.join(texts)}»",
+                                 f"Коран, сура «{C.NAMES[int(s0) - 1]}», {ref}. Перевод смыслов Э. Кулиева.",
                                  "Слово поддержки\n\n")
         else:
             chain = hadith_post(HM[it["hadith"]], "Слово поддержки\n\n")
