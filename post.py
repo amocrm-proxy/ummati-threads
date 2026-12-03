@@ -297,9 +297,9 @@ elif kk.ON:                                       # Threads (с 01/11/2026): Н�
             ref = f"аяты {lo}–{hi}" if hi != lo else f"аят {lo}"
             chain = thread_parts(f"«{' '.join(texts)}»",
                                  f"Коран, сура «{C.NAMES[int(s0) - 1]}», {ref}. Перевод смыслов Э. Кулиева.",
-                                 "Слово поддержки\n\n")
+                                 "")
         else:
-            chain = hadith_post(HM[it["hadith"]], "Слово поддержки\n\n")
+            chain = hadith_post(HM[it["hadith"]], "")
         upd["thr_s"] = k + 1
         print("Threads RU: поддержка", k, it, "| частей:", len(chain))
     else:
