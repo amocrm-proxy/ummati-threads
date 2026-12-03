@@ -276,7 +276,7 @@ elif kk.ON:                                       # Threads (с 01/11/2026): Н�
         HP = [h for h in C.hadiths() if sahih(h)]
         k = int(used.get("thr_h", 0))
         h = HP[k % len(HP)]
-        chain = hadith_post(h, "Хадис дня\n\n")
+        chain = hadith_post(h, "")
         upd["thr_h"] = k + 1
         print("Threads RU: хадис", k, h["id"], "| частей:", len(chain))
     elif kind == "support":                       # Слово поддержки: support.json — дословные аяты (Кулиев) и достоверные хадисы, от себя ничего
@@ -309,7 +309,7 @@ elif kk.ON:                                       # Threads (с 01/11/2026): Н�
             sys.exit("Threads: перевод Кулиева не получен — час пропускаю")
         d = d["data"]; s_, a_ = d["surah"]["number"], d["numberInSurah"]
         t_ = d["text"].replace(" - ", " — ").strip()
-        chain = thread_parts(f"«{t_}»", f"Коран, сура «{C.NAMES[s_ - 1]}», аят {a_}. Перевод смыслов Э. Кулиева.", "Аят дня\n\n")
+        chain = thread_parts(f"«{t_}»", f"Коран, сура «{C.NAMES[s_ - 1]}», аят {a_}. Перевод смыслов Э. Кулиева.", "")
         taf = None
         try:
             taf = C.tafsir(s_, a_)                # ас-Саади толкует группами — один и тот же отрывок не повторяем
