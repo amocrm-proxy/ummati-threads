@@ -256,24 +256,47 @@ elif post:                                          # ручной пост из
     cards = [] if post.get("image") else [(post["quote"], post["source"], post.get("explain", ""), "СЛОВА ВСЕВЫШНЕГО")]
     text = post.get("text") or post.get("explain", "")
 elif kk.ON:                                       # Threads (с 01/11/2026): НА РУССКОМ, только текст. Каждый час — следующий аят,
-    def thread_parts(body, tail, head=""):        # а в 09, 15 и 21 (с 26/11/2026) — «Хадис дня» (только аль-Бухари и Муслим); слова не меняем
+    def thread_parts(body, tail, head=""):        # плюс «Хадис дня» и «Слово поддержки» по кругу; слова не меняем
         if len(head) + len(body) + len(tail) + 2 <= 490:
             return [head + body + "\n\n" + tail]
         ps = C.chunks(body, 480 - len(tail) - len(head) - 10)   # каждая часть с шапкой и подписью — не длиннее 490 (лимит Threads 500)
         return [(head if i == 0 else "") + f"{x} ({i + 1}/{len(ps)})" + ("\n\n" + tail if i == len(ps) - 1 else "") for i, x in enumerate(ps)]
     upd, th = {}, None
-    if hour in (9, 15, 21):                       # Хадис дня: Энциклопедия переведённых хадисов, только аль-Бухари/Муслим и только «достоверный»
-        HP = [h for h in C.hadiths() if ("Бухари" in h["attr"] or "Муслим" in h["attr"])
-              and (h["grade"].startswith("Достоверный") or h["grade"].startswith("Обе версии достоверные"))
-              and "в совокупности" not in h["grade"]]
-        k = int(used.get("thr_h", 0))
-        h = HP[k % len(HP)]
+    def sahih(h):                                 # только аль-Бухари/Муслим и только «достоверный»
+        return (("Бухари" in h["attr"] or "Муслим" in h["attr"])
+                and (h["grade"].startswith("Достоверный") or h["grade"].startswith("Обе версии достоверные"))
+                and "в совокупности" not in h["grade"])
+    def hadith_post(h, head):
         a = h["attr"]
         who = "Передали аль-Бухари и Муслим" if ("Бухари" in a and "Муслим" in a) else "Передал аль-Бухари" if "Бухари" in a else "Передал Муслим"
         body = h["text"].replace("ﷺ", "(да благословит его Аллах и приветствует)").strip()
-        chain = thread_parts(body, f"{who}. Достоверный хадис.", "Хадис дня\n\n")
+        return thread_parts(body, f"{who}. Достоверный хадис.", head)
+    kind = ("ayah", "hadith", "ayah", "support")[hour % 4]   # с 03/12/2026 каждый час разный пост: аят → хадис → аят → поддержка
+    if kind == "hadith":                          # Хадис дня: Энциклопедия переведённых хадисов (HadeethEnc)
+        HP = [h for h in C.hadiths() if sahih(h)]
+        k = int(used.get("thr_h", 0))
+        h = HP[k % len(HP)]
+        chain = hadith_post(h, "Хадис дня\n\n")
         upd["thr_h"] = k + 1
         print("Threads RU: хадис", k, h["id"], "| частей:", len(chain))
+    elif kind == "support":                       # Слово поддержки: support.json — дословные аяты (Кулиев) и достоверные хадисы, от себя ничего
+        HM = {h["id"]: h for h in C.hadiths()}
+        SP_ = [it for it in json.load(open("support.json", encoding="utf-8"))
+               if "ayah" in it or (it.get("hadith") in HM and sahih(HM[it["hadith"]]))]
+        k = int(used.get("thr_s", 0))
+        it = SP_[k % len(SP_)]
+        if "ayah" in it:
+            d = C.get_json(f"https://api.alquran.cloud/v1/ayah/{it['ayah']}/ru.kuliev")
+            if not d or d.get("data", {}).get("edition", {}).get("identifier") != "ru.kuliev":
+                sys.exit("Threads: перевод Кулиева не получен — час пропускаю")
+            d = d["data"]
+            chain = thread_parts(f"«{d['text'].replace(' - ', ' — ').strip()}»",
+                                 f"Коран, сура «{C.NAMES[d['surah']['number'] - 1]}», аят {d['numberInSurah']}. Перевод смыслов Э. Кулиева.",
+                                 "Слово поддержки\n\n")
+        else:
+            chain = hadith_post(HM[it["hadith"]], "Слово поддержки\n\n")
+        upd["thr_s"] = k + 1
+        print("Threads RU: поддержка", k, it, "| частей:", len(chain))
     else:
         n = int(used.get("thr_next", 1))
         d = C.get_json(f"https://api.alquran.cloud/v1/ayah/{(n - 1) % 6236 + 1}/ru.kuliev")
