@@ -279,29 +279,12 @@ elif kk.ON:                                       # Threads (с 01/11/2026): Н�
         chain = hadith_post(h, "")
         upd["thr_h"] = k + 1
         print("Threads RU: хадис", k, h["id"], "| частей:", len(chain))
-    elif kind == "support":                       # Слово поддержки: support.json — дословные аяты (Кулиев) и достоверные хадисы, от себя ничего
-        HM = {h["id"]: h for h in C.hadiths()}
-        SP_ = [it for it in json.load(open("support.json", encoding="utf-8"))
-               if "ayah" in it or (it.get("hadith") in HM and sahih(HM[it["hadith"]]))]
-        k = int(used.get("thr_s", 0))
-        it = SP_[k % len(SP_)]
-        if "ayah" in it:                          # "2:155" или диапазон "2:155-157" — аяты подряд, каждый дословно
-            s0, a0 = str(it["ayah"]).split(":")
-            lo, hi = (a0.split("-") + [a0])[:2]
-            texts = []
-            for x in range(int(lo), int(hi) + 1):
-                d = C.get_json(f"https://api.alquran.cloud/v1/ayah/{s0}:{x}/ru.kuliev")
-                if not d or d.get("data", {}).get("edition", {}).get("identifier") != "ru.kuliev":
-                    sys.exit("Threads: перевод Кулиева не получен — час пропускаю")
-                texts.append(d["data"]["text"].replace(" - ", " — ").strip())
-            ref = f"аяты {lo}–{hi}" if hi != lo else f"аят {lo}"
-            chain = thread_parts(f"«{' '.join(texts)}»",
-                                 f"Коран, сура «{C.NAMES[int(s0) - 1]}», {ref}. Перевод смыслов Э. Кулиева.",
-                                 "")
-        else:
-            chain = hadith_post(HM[it["hadith"]], "")
-        upd["thr_s"] = k + 1
-        print("Threads RU: поддержка", k, it, "| частей:", len(chain))
+    elif kind == "support":                       # Слово поддержки (с 10/12/2026): свои тексты поддержки с опорой на веру — support_texts.json,
+        T = json.load(open("support_texts.json", encoding="utf-8"))   # без цитат и без приписывания слов Аллаху/Пророку
+        k = int(used.get("thr_t", 0))
+        chain = [T[k % len(T)].strip()[:490]]
+        upd["thr_t"] = k + 1
+        print("Threads RU: поддержка (текст)", k, "| частей:", len(chain))
     else:
         n = int(used.get("thr_next", 1))
         d = C.get_json(f"https://api.alquran.cloud/v1/ayah/{(n - 1) % 6236 + 1}/ru.kuliev")
